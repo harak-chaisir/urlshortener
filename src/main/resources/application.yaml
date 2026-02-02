@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: urlshort
+  profiles:
+    active: mysql
+
+server:
+  port: 8080
+
+# Application-specific configuration
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+
+# ID Generator configuration
+id-generator:
+  type: ${ID_GENERATOR_TYPE:database}  # Options: memory, database, redis. Default set to 'database' to use MySQL.
+
+# Flyway migrations
+flyway:
+  enabled: true
+  locations: classpath:db/migration
+  baseline-on-migrate: true
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG
+    com.urlshort.urlshort: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+---
+# MySQL Profile (for local development with MySQL)
+spring:
+  config:
+    activate:
+      on-profile: mysql
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:urlshortdb}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:password}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: UrlShortenerHikariCP
+  jpa:
+    hibernate:
+      ddl-auto: none  # Use flyway for DDL management
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+  # Redis configuration for MySQL profile
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 60000
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000  # 1 hour TTL for cached URLs
+      cache-null-values: false
+      key-prefix: "urlshort:"
+
+# Production logging (kept at top-level)
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    com.urlshort.urlshort: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
